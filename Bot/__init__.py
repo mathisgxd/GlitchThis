@@ -360,6 +360,9 @@ async def GTE_handler(message_or_call: Message | CallbackQuery, gte_file_name: s
                                                     [FuncInlineKeyboardButton("< GTE files", GTE)]])
             await reply_to(message_or_call, text, reply_markup=reply_markup)
         case "execute":
+            edit: bool = False
+            message_or_call = message_or_call if (type(message_or_call) == Message) or edit else message_or_call.message.reply_to_message
+
             print(f"Executing GTE '{gte_file_name}':\n{code}")
 
             code_lines = code.splitlines()
@@ -377,9 +380,11 @@ async def GTE_handler(message_or_call: Message | CallbackQuery, gte_file_name: s
                         case "wait":
                             if not args:
                                 #await reply_to(message_or_call, f"Waiting for previous task(s) to finish")
-                                asyncio.create_task(reply_to(message_or_call, f"Waiting for previous task(s) to finish"))
+                                #asyncio.create_task(reply_to(message_or_call, f"Waiting for previous task(s) to finish"))
                                 await asyncio.gather(*tasks)
                                 tasks = []
+
+                                asyncio.create_task(reply_to(message_or_call, f"Waited for previous task(s) to finish"))
                             else:
                                 time = float(args[0])
                                 #await asyncio.sleep(min(0.1, time))

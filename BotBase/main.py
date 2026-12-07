@@ -4,7 +4,7 @@ from telebot.types import Message, BotCommand, InlineKeyboardMarkup, InlineKeybo
 from functools import wraps
 import json
 
-from .dataHandler import create_data_session, Levels
+from .dataHandler import create_data_session, Levels, Command
 from .mediaHandler import File
 
 with open(".token") as file:
@@ -13,11 +13,11 @@ with open(".token") as file:
 bot = AsyncTeleBot(TOKEN)
 data = create_data_session("Data.db")
 
-async def check_auth(chat: Chat, user: User, level: int | Levels | None, owner_only: bool = False):
+async def check_auth(chat: Chat, user: User, level: int | Levels | None, owner_only: bool = False) -> bool:
     '''Confronts chat level and user level with the required level'''
 
     # Temporary(?)
-    if not level:
+    if level is None:
         return True
     
     # If chat is registered:
@@ -69,17 +69,39 @@ async def check_auth(chat: Chat, user: User, level: int | Levels | None, owner_o
     return True
 
 
-def auth_handler(level: int | Levels = Levels.BASIC, owner_only: bool = False):#, *args, **kwargs):
+""" def auth_handler(level_or_command: int | Levels | Command = Levels.BASIC, is_available: bool = True, owner_only: bool = False):#, *args, **kwargs):
     '''Use on top of bot.message_handler for auth handling
     
-    :param level: Minimum required chat and user level'''
+    :param level_or_command: Used for minimum required chat and user level'''
     def decorator(func):
         #@bot.message_handler(*args, **kwargs)
         @wraps(func)
         async def wrapper(message_or_call: Message | CallbackQuery, *args, **kwargs):
-            #print(level)
+            level = level_or_command.level if type(level_or_command) == Command else level_or_command
+            if (level_or_command.is_available if type(level_or_command) == Command else is_available):
+                # Command not available
+                return
+            
             is_message = type(message_or_call) == Message
             if not await check_auth(message_or_call.chat if is_message else message_or_call.message.chat, message_or_call.from_user, level, owner_only):
+                return
+            
+            result = await func(message_or_call, *args, **kwargs)
+            return result
+        return wrapper
+    return decorator """
+
+def auth_handler(command: Command, owner_only: bool = False):#, *args, **kwargs):
+    def decorator(func):
+        #@bot.message_handler(*args, **kwargs)
+        @wraps(func)
+        async def wrapper(message_or_call: Message | CallbackQuery, *args, **kwargs):
+            if not command.is_available:
+                print(f"Command '{command.name}' not available.")
+                return
+            
+            is_message = type(message_or_call) == Message
+            if not await check_auth(message_or_call.chat if is_message else message_or_call.message.chat, message_or_call.from_user, command.level, owner_only):
                 return
             
             result = await func(message_or_call, *args, **kwargs)
@@ -109,7 +131,7 @@ def auth_handler(level: int | Levels = Levels.BASIC, owner_only: bool = False):#
 
 FUNC_MAPPINGS = {}
 
-def command_handler(name: str, description: str | None = None, level: int | Levels = Levels.BASIC, owner_only: bool = False, show: bool = True, supports_message_args: bool = True, *args, **kwargs):#, *args, **kwargs):
+def command_handler(name: str, description: str | None = None, level: int | Levels = Levels.BASIC, owner_only: bool = False, show: bool = True, is_available: bool = True, supports_message_args: bool = True, *args, **kwargs):#, *args, **kwargs):
     '''
     Uses auth_handler and bot.message_handler
 
@@ -122,16 +144,19 @@ def command_handler(name: str, description: str | None = None, level: int | Leve
     def decorator(func):
         if not (command := data.get_command(name)):
             print(f"ERROR: Command is not registered. Registering now")
-            command = data.create_command(name, level, description, show)
+            command = data.create_command(name, level, description, show, is_available)
+
+        if not command.is_available:
+            return
 
         #@auth_handler(command.level)
         @bot.message_handler(commands=[name])#, *args, **kwargs)
-        @auth_handler(command.level, owner_only)
+        @auth_handler(command, owner_only)
         @wraps(func)
         async def wrapper(message_or_call: Message | CallbackQuery, *args, **kwargs):
             message_args = [arg.strip() for arg in " ".join(message_or_call.text.split()[1:]).split(",")] if supports_message_args and (type(message_or_call) == Message) and (message_or_call.content_type == "text") and len(message_or_call.text.split()) > 1 else []
             #print(message_args)
-            print(f"Command '{command.name}' executed\nMessage args: {message_args}\nArgs: {args}")
+            print(f"Command '{command.name}' ({Levels(command.level).name}) executed\nMessage args: {message_args}\nArgs: {args}")
             result = await func(message_or_call, *message_args, *args, **kwargs)
             return result
         if not name in FUNC_MAPPINGS.keys():
@@ -286,7 +311,7 @@ async def set_chat_level(message_or_call: Message | CallbackQuery, level: str | 
     chat_data.set_level(level)
     await reply_to(message_or_call, f"Chat '{chat.first_name}' level set to {Levels(level).name}")
 
-@command_handler("accept_chat_auth_request", show=False, owner_only=True)
+@command_handler("accept_chat_auth_request", show=False, owner_only=True, level=Levels.UNAUTHORIZED)
 async def accept_chat_auth_request(call: CallbackQuery, level: str | int | Levels, chat_id: str | int):
     level = get_level(level)
 
@@ -305,6 +330,99 @@ async def send_chat_auth_request(message_or_call: Message | CallbackQuery):
         await bot.send_message(owner_data.tg_id, f"Chat '{requester_chat.first_name}' requested authorization.\nChoose its level below:", reply_markup=reply_markup)
 
     await reply_to(message_or_call, "An auth request has been sent to the owner(s) of the bot.\nI'll warn you when it gets reviewed")
+
+@command_handler("settings", description="Bot settings", show=False, owner_only=True)
+async def settings(message_or_call: Message | CallbackQuery, menu: str = "main", *args):
+    print(args)
+    match menu:
+        case "main":
+            text = "⚙️ Settings:"
+            reply_markup = InlineKeyboardMarkup([
+                [FuncInlineKeyboardButton(f"🤖 Commands ({len(FUNC_MAPPINGS)})", settings, "commands")],
+                [FuncInlineKeyboardButton(f"💬 Chats ({len(data.chats)})", settings, "chats")],
+                [FuncInlineKeyboardButton(f"👥 Users ({len(data.users)})", settings, "users")]])
+        case "chats":
+            text = "💬 Chats:"
+            buttons = []
+            for chat in data.chats:
+                tg_chat = await bot.get_chat(chat.tg_id)
+                buttons.append([FuncInlineKeyboardButton(tg_chat.title or tg_chat.first_name, settings, "chat", chat.id)])
+            buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        case "users":
+            text = "👥 Users:"
+            buttons = []
+            for user in data.users:
+                tg_user = await bot.get_chat(user.tg_id)
+                buttons.append([FuncInlineKeyboardButton(f"👑 @{tg_user.username}" if user.is_owner else f"@{tg_user.username}", settings, "user", user.id)])
+            buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        case "commands":
+            text = "🤖 Commands:"
+            buttons = [[FuncInlineKeyboardButton(command.name, settings, "command", command.id)] for command in data.commands if command.show]
+            buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        case "chat":
+            chat = data.get_chat_by_id(args[0] if args else 0)
+            tg_chat = await bot.get_chat(chat.tg_id)
+
+            if len(args) > 1:
+                match args[1]:
+                    case "delete":
+                        ...
+                    case _:
+                        chat.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
+
+            text = f"💬 Chat '{tg_chat.title or tg_chat.first_name}':"
+            buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == chat.level else level.name, settings, "chat", chat.id, level.value)] for level in Levels]
+            buttons.append([FuncInlineKeyboardButton("Delete", settings, "chat", chat.id, "delete")])
+            buttons.append([FuncInlineKeyboardButton("< Chats", settings, "chats")])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        case "user":
+            user = data.get_user_by_id(args[0] if args else 0)
+            tg_user = await bot.get_chat(user.tg_id)
+
+            if len(args) > 1:
+                match args[1]:
+                    case "delete":
+                        ...
+                    case _:
+                        user.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
+
+            text = f"👤 User '{tg_user.username}':"
+            buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == user.level else level.name, settings, "user", user.id, level.value)] for level in Levels]
+            buttons.append([FuncInlineKeyboardButton("Delete", settings, "user", user.id, "delete")])
+            buttons.append([FuncInlineKeyboardButton("< Users", settings, "users")])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        case "command":
+            if not args:
+                return
+            
+            command = data.get_command_by_id(args[0]) if type(args[0]) == int else data.get_command(args[0])
+
+            if len(args) > 1:
+                match args[1]:
+                    case "available":
+                        command.set_availablity(not command.is_available)
+                    case _:
+                        command.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
+                """ match args[1]:
+                    case "delete":
+                        ...
+                    case _:
+                        command.set_level(args[2] if type(args[2]) == int else Levels[args[2]]) """
+
+            text = f"🤖 Command /{command.name}:\n{command.description or "(no description)"}"
+            buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == command.level else level.name, settings, "command", command.id, level.value)] for level in Levels]
+            buttons.append([FuncInlineKeyboardButton("Available ✔️" if command.is_available else "Unavailable ❌", settings, "command", command.id, "available")])
+            buttons.append([FuncInlineKeyboardButton("< Commands", settings, "commands")])
+            reply_markup = InlineKeyboardMarkup(buttons)
+        
+
+
+    await reply_to(message_or_call, text, reply_markup=reply_markup)
+
+
 
 
 async def start():

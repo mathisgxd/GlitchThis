@@ -78,7 +78,22 @@ class Command(Base, ManageSession):
     name: Mapped[str]
     description: Mapped[str] = mapped_column(nullable=True)
     level: Mapped[int]
+    is_available: Mapped[bool]
     show: Mapped[bool]
+
+    def set_level(self, level: int | Levels, commit: bool = True):
+        self.level = level
+
+        if commit:
+            self.commit_session()
+
+    def set_availablity(self, is_available: bool = True, commit: bool = True):
+        self.is_available = is_available
+
+        if commit:
+            self.commit_session()
+
+    
 
 class Medium(Base, ManageSession):
     class Types(StrEnum):
@@ -137,13 +152,25 @@ class DataSession(Session):
         '''Get a user by its tg id. Returns None if not registered.'''
         return self.get(User, tg_id=tg_id)
 
+    def get_user_by_id(self, id: int) -> User | None:
+        '''Get a user by its id. Returns None if not registered.'''
+        return self.get(User, id=id)
+
     def get_chat(self, tg_id: int) -> Chat | None:
         '''Get a chat by its tg id. Returns None if not registered.'''
         return self.get(Chat, tg_id=tg_id)
 
+    def get_chat_by_id(self, id: int) -> Chat | None:
+        '''Get a chat by its id. Returns None if not registered.'''
+        return self.get(Chat, id=id)
+
     def get_command(self, name: str) -> Command | None:
         '''Get a command by its name. Returns None if not registered.'''
         return self.get(Command, name=name)
+
+    def get_command_by_id(self, id: int) -> Command | None:
+        '''Get a command by its id. Returns None if not registered.'''
+        return self.get(Command, id=id)
 
     def get_medium(self, name: str, media_type: str | Medium.Types | None = None) -> Medium | None:
         '''Get a medium by its name. Returns None if not registered.'''
@@ -175,9 +202,9 @@ class DataSession(Session):
         '''Create a new chat'''
         return self.create(Chat, tg_id=tg_id, level=level, commit=commit, **kwargs)
 
-    def create_command(self, name: str, level: int | Levels = Levels.BASIC, description: str | None = None, show: bool = True, commit: bool = True, **kwargs) -> Command:
+    def create_command(self, name: str, level: int | Levels = Levels.BASIC, description: str | None = None, show: bool = True, commit: bool = True, is_available: bool = True, **kwargs) -> Command:
         '''Create a new command'''
-        return self.create(Command, name=name, description=description, level=level, show=show, commit=commit, **kwargs)
+        return self.create(Command, name=name, description=description, level=level, show=show, is_available=is_available, commit=commit, **kwargs)
 
     def create_medium(self, media_type: str | Medium.Types, file_name: str, name: str | None = None, commit: bool = True, **kwargs) -> Medium:
         '''Create a new medium'''
