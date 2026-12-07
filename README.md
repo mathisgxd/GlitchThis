@@ -47,6 +47,7 @@ Other:
 - write (BASIC): Write emulating the keyboard
 - shortcut (BASIC): Emulate a keyboard shortcut
 - gte (BASIC): Stands for GlitchThis Executer and can be used to create and save custom scripts that trigger a series of commands (check out GTE for more)
+- settings (BASIC - owner only): Access to commands, chats and users settings with the ability to change their level
   
 ## Media handling
 When a media is sent to the bot (photo, video, voice or audio) it gets saved locally and its info is stored in the database as a Medium.  
