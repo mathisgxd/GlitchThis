@@ -11,7 +11,7 @@ def install(installation_path: str, token: str, run_when_finished: bool = True):
         f"https://api.github.com/repos/mathisgxd/GlitchThis/releases/latest"
     ).json()
 
-    asset = release["assets"][0]
+    asset = next(a for a in release["assets"] if a["name"].endswith(".rar"))
 
     response = requests.get(asset["browser_download_url"])
     response.raise_for_status()

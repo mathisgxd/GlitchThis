@@ -139,7 +139,7 @@ class App(ctk.CTk):
 
     def load(self):
         if not os.path.exists(SAVE_PATH):
-            pass
+            return
 
         with open(SAVE_PATH, "r") as savefile:
             data = json.load(savefile)
