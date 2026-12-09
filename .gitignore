@@ -1,27 +1,28 @@
 .env/
 __pycache__/
 
-media/audio/*
-!media/audio/.gitkeep
+src/BotBase/media/audio/*
+!src/BotBase/media/audio/.gitkeep
 
-media/voice/*
-!media/voice/.gitkeep
+src/BotBase/media/voice/*
+!src/BotBase/media/voice/.gitkeep
 
-media/photo/*
-!media/photo/.gitkeep
+src/BotBase/media/photo/*
+!src/BotBase/media/photo/.gitkeep
 
-media/video/*
-!media/video/.gitkeep
+src/BotBase/media/video/*
+!src/BotBase/media/video/.gitkeep
 
-GTEFiles/*
-!GTEFiles/.gitkeep
+src/Bot/GTEFiles/*
+!src/Bot/GTEFiles/.gitkeep
 
-Data.db
+src/BotBase/Data.db
 
-notepad.txt
-
-executer_copy.py
+src/Bot/notepad.txt
 
 BotBase/__pycache__/
+Bot/__pycache__/
 
-.token
+src/GlitchThis.egg-info
+
+src/BotBase/.token

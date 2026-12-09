@@ -3,6 +3,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy import create_engine, select, delete
 from typing import List
 from enum import IntEnum, StrEnum
+from .paths import Path
 
 class Base(DeclarativeBase):
     pass
@@ -220,14 +221,14 @@ class DataSession(Session):
             self.commit()
 
 
-def load_data_session(database_path: str, absolute_path: bool = True, create_metadata: bool = False) -> DataSession:
+def load_data_session(database_path: str | Path, absolute_path: bool = True, create_metadata: bool = False) -> DataSession:
     '''Create a DataSession instance using the data database file path'''
     engine = create_engine(f"sqlite://{"/" if absolute_path else ""}{database_path}")
     if create_metadata:
         Base.metadata.create_all(bind=engine)
     return DataSession(engine)
 
-def create_data_session(database_path: str, absolute_path: bool = True) -> DataSession:
+def create_data_session(database_path: str | Path, absolute_path: bool = True) -> DataSession:
     return load_data_session(database_path, absolute_path, True)
 
 if __name__ == "__main__":

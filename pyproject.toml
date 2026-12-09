@@ -15,18 +15,6 @@ authors = [
 
 license = { text = "MIT" }
 
-dependencies = [
-    "colorama>=0.4.6",
-    "customtkinter>=5.2.2",
-    "darkdetect>=0.8.0",
-    "greenlet>=3.2.4",
-    "packaging>=25.0",
-    "pillow>=11.3.0",
-    "pyperclip>=1.9.0",
-    "SQLAlchemy>=2.0.43",
-    "typing_extensions>=4.15.0"
-]
-
 keywords = [
     "rat",
     "telegram",

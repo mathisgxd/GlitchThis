@@ -2,8 +2,7 @@ import os
 from .dataHandler import Medium, DataSession
 import pygetwindow as gw
 import shutil
-
-MEDIA_PATH = "media"
+from .paths import MEDIA_PATH
 
 type_path = lambda t: os.path.join(MEDIA_PATH, t)
  

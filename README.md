@@ -82,10 +82,33 @@ audio sound, play
 hide_windows  
 ```  
 This, when executed, will:  
-- wait for 3 seconds
+- wait for 3 seconds  
+then  
 - set the previously sent "img" photo as the wallpaper
 - play the previously sent "sound" audio
 - and minimize all windows  
+all 3 at the same time!  
   
+Keep in mind that commands run in parallel,  
+use ```wait``` to wait for the previous task(s) to finish, like in the following example:  
+```text  
+/gte photopic  
+picture  
+wait  
+photo last_picture, open  
+```  
+Here we have to wait for the picture to be taken (and for the last_picture to be updated) before opening it.  
+  
+You can also execute saved GTE files in other GTE files using the gte_handler (will prob update):  
+```text  
+/gte test
+gte_handler photopic, execute
+wait 3
+photo last_picture, close
+```  
+  
+## Settings
+The bot owner has access to the ```/settings``` command which can be used to manage and set the level of chats, users and commands,  
+this is useful when multiple pepole control the targeted device so that commands of a ceirtain level can only be used by chats or users of the same (or higher) level.  
   
 (More commands and updates coming soon)

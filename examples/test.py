@@ -5,15 +5,15 @@ from BotBase import *
 # START
 @command_handler("start_A", show=False, level=Levels.BASIC)
 async def start_A(call):
-    await reply_to(call, "A clicked!")
+    await reply_to(call, "A clicked!", edit=False)
 
 @command_handler("start_B", show=False, level=Levels.BASIC)
 async def start_B(call):
-    await reply_to(call, "B clicked!")
+    await reply_to(call, "B clicked!", edit=False)
 
 @command_handler("start_C", show=False, level=Levels.BASIC)
 async def start_C(call):
-    await reply_to(call, "C clicked!")
+    await reply_to(call, "C clicked!") # Edits the message instead of sending a new one
 
 @command_handler("start", "Basic example", level=Levels.BASIC)
 async def start(message_or_call):

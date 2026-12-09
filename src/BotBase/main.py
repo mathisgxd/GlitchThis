@@ -6,12 +6,13 @@ import json
 
 from .dataHandler import create_data_session, Levels, Command
 from .mediaHandler import File
+from .paths import DATA_PATH, TOKEN_PATH
 
-with open(".token") as file:
+with open(TOKEN_PATH) as file:
     TOKEN = file.read().strip()
 
 bot = AsyncTeleBot(TOKEN)
-data = create_data_session("Data.db")
+data = create_data_session(DATA_PATH)
 
 async def check_auth(chat: Chat, user: User, level: int | Levels | None, owner_only: bool = False) -> bool:
     '''Confronts chat level and user level with the required level'''
