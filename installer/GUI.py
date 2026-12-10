@@ -211,7 +211,7 @@ class App(ctk.CTk):
         run_when_finished = bool(self.run_tick.get())
         run_on_startup = bool(self.startup_tick.get())
         
-        thread = threading.Thread(target=self._install, args=(os.path.join(installation_path, "GlitchThis"), token, run_when_finished, run_on_startup, ZIP_PATH))
+        thread = threading.Thread(target=self._install, args=(installation_path, token, run_when_finished, run_on_startup, ZIP_PATH))
         thread.start()
 
     def on_download_finished(self):

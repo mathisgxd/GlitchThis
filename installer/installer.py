@@ -1,10 +1,12 @@
 import requests
 import os
 import zipfile
-import io
+#import io
 import subprocess
 from win32com.client import Dispatch
-import shutil
+#import shutil
+import pythoncom
+#import time
 
 EXE_NAME = "GlitchThis.exe"
 
@@ -38,19 +40,21 @@ def download(zip_path: str = "GlitchThis.zip"):
     print(f"Downloaded version: {release['tag_name']}")
 
 def install(installation_path: str, token: str, run_when_finished: bool = True, run_on_startup: bool = True, zip_path: str = "GlitchThis.zip"):
-    exe_path = f"{installation_path}/{EXE_NAME}"
+    folder_path = f"{installation_path}/GlitchThis"
+    exe_path = f"{folder_path}/{EXE_NAME}"
     startup_path = os.path.join(os.environ["APPDATA"], "Microsoft\\Windows\\Start Menu\\Programs\\Startup")
     shortcut_path = os.path.join(startup_path, "GlitchThis.lnk")
 
     try:
         print("Closing the executable...")
         subprocess.run(f"taskkill /f /im \"{EXE_NAME}\"", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        #time.sleep(0.2)
     except:
         pass
 
-    if not os.path.exists(installation_path):
+    if not os.path.exists(folder_path):
         print("Making installation path...")
-        os.mkdir(installation_path)
+        os.mkdir(folder_path)
 
     #print("Installing...")
     print("Extracting zip...")
@@ -61,7 +65,7 @@ def install(installation_path: str, token: str, run_when_finished: bool = True, 
         raise Exception(f"Failed to extract zip:\n{e}")
 
     print("Setting token...")
-    with open(f"{installation_path}/BotBase/.token", "w") as tokenfile:
+    with open(f"{folder_path}/BotBase/.token", "w") as tokenfile:
         tokenfile.write(token)
 
     if os.path.exists(shortcut_path):
@@ -70,13 +74,17 @@ def install(installation_path: str, token: str, run_when_finished: bool = True, 
 
     if run_on_startup:
         print("Creating startup shortcut...")
+        pythoncom.CoInitialize()
+        try:
+            
+            shell = Dispatch("WScript.Shell")
+            shortcut = shell.CreateShortCut(shortcut_path)
 
-        shell = Dispatch("WScript.Shell")
-        shortcut = shell.CreateShortCut(shortcut_path)
-
-        shortcut.Targetpath = exe_path
-        shortcut.WorkingDirectory = os.path.dirname(exe_path)
-        shortcut.save()
+            shortcut.Targetpath = exe_path
+            shortcut.WorkingDirectory = os.path.dirname(exe_path)
+            shortcut.save()
+        finally:
+            pythoncom.CoUninitialize()
 
     print("\nFINISHED!\n")
 
