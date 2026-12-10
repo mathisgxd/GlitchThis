@@ -54,7 +54,7 @@ class InputFrame(ctk.CTkFrame):
         self.entry.bind("<KeyRelease>", command=self.on_entry_update)
 
         self.text_label.pack(side=ctk.LEFT, padx=10, fill=ctk.BOTH, anchor=ctk.E)
-        self.entry.pack(side=ctk.RIGHT, fill=ctk.BOTH, expand=True, anchor=ctk.W)
+        self.entry.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True, anchor=ctk.W)
 
     def on_entry_update(self, _ = None):
         ...
@@ -76,6 +76,8 @@ class TokenFrame(InputFrame):
 class PathFrame(InputFrame):
     def __init__(self, master: Any, text: str = "INSTALLATION PATH:", placeholder_text: str = "C://Users", width: int = 200, height: int = 200, corner_radius: int | str | None = None, border_width: int | str | None = None, bg_color: str | Tuple[str, str] = "transparent", fg_color: str | Tuple[str, str] | None = "#1A1A1A", border_color: str | Tuple[str, str] | None = None, background_corner_colors: Tuple[str | Tuple[str, str]] | None = None, overwrite_preferred_drawing_method: str | None = None, **kwargs):
         super().__init__(master, text, placeholder_text, width, height, corner_radius, border_width, bg_color, fg_color, border_color, background_corner_colors, overwrite_preferred_drawing_method, **kwargs)
+        self.browse_button = ctk.CTkButton(self, text=". . .", width=50, command=self.on_browse)
+        self.browse_button.pack(side=ctk.LEFT, padx=5)
 
     def on_entry_update(self, _ = None):
         installation_path = self.entry.get()
@@ -86,6 +88,11 @@ class PathFrame(InputFrame):
             self.entry.configure(border_color="green")
         else:
             self.entry.configure(border_color="red")
+
+    def on_browse(self, _ = None):
+        self.entry.set(ctk.filedialog.askdirectory(initialdir="C://"))
+        self.on_entry_update()
+        self.master.on_entry_update()
 
 class App(ctk.CTk):
     def __init__(self, autosave: bool = True, fg_color: str | Tuple[str, str] | None = "#080808", **kwargs):
@@ -107,6 +114,7 @@ class App(ctk.CTk):
 
         self.token_frame.entry.bind("<KeyRelease>", self.on_entry_update, add=True)
         self.path_frame.entry.bind("<KeyRelease>", self.on_entry_update, add=True)
+        #self.path_frame.browse_button.bind("<KeyRelease>", self.on_entry_update, add=True)
 
         self.token_frame.pack(padx=10, expand=True, fill=ctk.X, pady=5)
         self.path_frame.pack(padx=10, expand=True, fill=ctk.X, pady=5)
@@ -158,9 +166,9 @@ class App(ctk.CTk):
             self.path_frame.entry.set(installation_path)
             self.path_frame.on_entry_update()
         if "run_when_finished" in data.keys():
-            self.run_tick.set(data["run_when_finished"])
+            self.run_tick.set(bool(data["run_when_finished"]))
         if "run_on_startup" in data.keys():
-            self.run_tick.set(data["run_on_startup"])
+            self.startup_tick.set(bool(data["run_on_startup"]))
 
 
     def on_entry_update(self, _ = None):
@@ -176,6 +184,7 @@ class App(ctk.CTk):
             self.on_save()
 
     def on_tick_update(self, _ = None):
+        print("TICK")
         if self.autosave:
             self.on_save()
 
