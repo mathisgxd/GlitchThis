@@ -6,6 +6,7 @@ from paths import *
 from PIL import Image
 
 import installer
+import threading
 
 import customtkinter as ctk
 
@@ -59,7 +60,7 @@ class InputFrame(ctk.CTkFrame):
         ...
 
 class TokenFrame(InputFrame):
-    def __init__(self, master: Any, text: str = "TOKEN:", placeholder_text: str = "123456789:AAExampleFakeToken123456789_abcdefghijkl", width: int = 200, height: int = 200, corner_radius: int | str | None = None, border_width: int | str | None = None, bg_color: str | Tuple[str, str] = "transparent", fg_color: str | Tuple[str, str] | None = "#1A1A1A", border_color: str | Tuple[str, str] | None = None, background_corner_colors: Tuple[str | Tuple[str, str]] | None = None, overwrite_preferred_drawing_method: str | None = None, **kwargs):
+    def __init__(self, master: Any, text: str = "BOT TOKEN:", placeholder_text: str = "123456789:AAExampleFakeToken123456789_abcdefghijkl", width: int = 200, height: int = 200, corner_radius: int | str | None = None, border_width: int | str | None = None, bg_color: str | Tuple[str, str] = "transparent", fg_color: str | Tuple[str, str] | None = "#1A1A1A", border_color: str | Tuple[str, str] | None = None, background_corner_colors: Tuple[str | Tuple[str, str]] | None = None, overwrite_preferred_drawing_method: str | None = None, **kwargs):
         super().__init__(master, text, placeholder_text, width, height, corner_radius, border_width, bg_color, fg_color, border_color, background_corner_colors, overwrite_preferred_drawing_method, **kwargs)
 
     def on_entry_update(self, _ = None):
@@ -112,27 +113,33 @@ class App(ctk.CTk):
 
         self.ticks_frame = ctk.CTkFrame(self, fg_color="#1A1A1A")
 
-        self.run_tick = ctk.CTkCheckBox(self.ticks_frame, text="Run when finished", font=BigFont(), fg_color="#1A1A1A")
-        self.run_tick.pack()
+        self.startup_tick = ctk.CTkCheckBox(self.ticks_frame, text="Run on startup", font=BigFont(), fg_color="#1A1A1A", command=self.on_tick_update)
+        self.run_tick = ctk.CTkCheckBox(self.ticks_frame, text="Run when finished", font=BigFont(), fg_color="#1A1A1A", command=self.on_tick_update)
+
+        self.startup_tick.pack(pady=5, anchor=ctk.W)
+        self.run_tick.pack(pady=5, anchor=ctk.W)
 
         self.ticks_frame.pack(anchor=ctk.W, padx=10, fill=ctk.X, expand=True, pady=5)
 
-        buttons_frame = ctk.CTkFrame(self, height=250)
-        
+        buttons_frame = ctk.CTkFrame(self, height=250, fg_color="#1A1A1A")
+
+        self.download_button = ctk.CTkButton(buttons_frame, text="✓ DOWNLOADED" if os.path.exists(ZIP_PATH) else "DOWNLOAD", height=32, command=self.on_download, fg_color="dark green", hover_color="green", font=BigFont())
         self.save_button = ctk.CTkButton(buttons_frame, text="SAVE", height=32, command=self.on_save, font=BigFont())
         self.install_button = ctk.CTkButton(buttons_frame, text="INSTALL", height=32, command=self.on_install, fg_color="dark red", hover_color="red", font=BigFont())
 
-        self.save_button.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True, padx=10)
-        self.install_button.pack(side=ctk.RIGHT, fill=ctk.BOTH, expand=True, padx=10)
+        #self.save_button.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True, padx=5)
+        self.download_button.pack(side=ctk.LEFT, fill=ctk.BOTH, expand=True, padx=5)
+        self.install_button.pack(side=ctk.RIGHT, fill=ctk.BOTH, expand=True, padx=5)
 
-        buttons_frame.pack(fill=ctk.X, expand=True)
+        buttons_frame.pack(fill=ctk.X, expand=True, padx=10, pady=5)
 
         self.load()
 
     def on_save(self):
         data = {"token": self.token_frame.entry.get(),
                 "installation_path": self.path_frame.entry.get(),
-                "run_when_finished": self.run_tick.get()}
+                "run_when_finished": self.run_tick.get(),
+                "run_on_startup": self.startup_tick.get()}
 
         with open(SAVE_PATH, "w") as savefile:
             json.dump(data, savefile)
@@ -144,11 +151,16 @@ class App(ctk.CTk):
         with open(SAVE_PATH, "r") as savefile:
             data = json.load(savefile)
 
-        self.token_frame.entry.set(data["token"])
-        self.token_frame.on_entry_update()
-        self.path_frame.entry.set(data["installation_path"])
-        self.path_frame.on_entry_update()
-        self.run_tick.set(data["run_when_finished"])
+        if "token" in data.keys() and (token := data["token"]):
+            self.token_frame.entry.set(token)
+            self.token_frame.on_entry_update()
+        if "installation_path" in data.keys() and (installation_path := data["installation_path"]):
+            self.path_frame.entry.set(installation_path)
+            self.path_frame.on_entry_update()
+        if "run_when_finished" in data.keys():
+            self.run_tick.set(data["run_when_finished"])
+        if "run_on_startup" in data.keys():
+            self.run_tick.set(data["run_on_startup"])
 
 
     def on_entry_update(self, _ = None):
@@ -162,6 +174,24 @@ class App(ctk.CTk):
 
         if self.autosave:
             self.on_save()
+
+    def on_tick_update(self, _ = None):
+        if self.autosave:
+            self.on_save()
+
+    def _download(self, *args, **kwargs):
+        installer.download(*args, **kwargs)
+        self.after(0, self.on_download_finished)
+
+    def _install(self, *args, **kwargs):
+        installer.install(*args, **kwargs)
+        self.after(0, self.on_install_finished)
+
+    def on_download(self):
+        self.download_button.configure(state="disabled", text="DOWNLOADING...")
+
+        thread = threading.Thread(target=self._download, args=(ZIP_PATH,))
+        thread.start()
         
 
     def on_install(self):
@@ -170,10 +200,16 @@ class App(ctk.CTk):
         token = self.token_frame.entry.get()
         installation_path = self.path_frame.entry.get()
         run_when_finished = bool(self.run_tick.get())
+        run_on_startup = bool(self.startup_tick.get())
         
-        installer.install(installation_path, token, run_when_finished)
+        thread = threading.Thread(target=self._install, args=(os.path.join(installation_path, "GlitchThis"), token, run_when_finished, run_on_startup, ZIP_PATH))
+        thread.start()
 
-        self.install_button.configure(state="normal", text="INSTALLED!")
+    def on_download_finished(self):
+        self.download_button.configure(state="normal", text="✓ DOWNLOADED")
+
+    def on_install_finished(self):
+        self.install_button.configure(state="normal", text="✓ INSTALLED")
 
 if __name__ == "__main__":
     app = App()
