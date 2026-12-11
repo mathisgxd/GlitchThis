@@ -99,7 +99,7 @@ class App(ctk.CTk):
         super().__init__(fg_color, **kwargs)
 
         self.title(f"GlitchThis Installer")
-        #self.iconbitmap()#os.path.join(os.path.dirname(os.path.abspath(__file__)), r"AppIcon.ico"))
+        self.iconbitmap(ICO_PATH)
         #self.geometry("1920x1080")
 
         self.autosave = autosave
@@ -175,7 +175,7 @@ class App(ctk.CTk):
         token = self.token_frame.entry.get()
         installation_path = self.path_frame.entry.get()
 
-        if (re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token) is not None) and os.path.exists(installation_path):
+        if (re.fullmatch(r"\d+:[A-Za-z0-9_-]+", token) is not None) and os.path.exists(installation_path):# and os.path.exists(ZIP_PATH):
             self.install_button.configure(state="normal")
         else:
             self.install_button.configure(state="disabled")
@@ -184,7 +184,6 @@ class App(ctk.CTk):
             self.on_save()
 
     def on_tick_update(self, _ = None):
-        print("TICK")
         if self.autosave:
             self.on_save()
 
@@ -198,6 +197,7 @@ class App(ctk.CTk):
 
     def on_download(self):
         self.download_button.configure(state="disabled", text="DOWNLOADING...")
+        self.install_button.configure(state="disabled")
 
         thread = threading.Thread(target=self._download, args=(ZIP_PATH,))
         thread.start()
@@ -205,6 +205,7 @@ class App(ctk.CTk):
 
     def on_install(self):
         self.install_button.configure(state="disabled", text="INSTALLING...")
+        self.download_button.configure(state="disabled")
 
         token = self.token_frame.entry.get()
         installation_path = self.path_frame.entry.get()
@@ -216,8 +217,10 @@ class App(ctk.CTk):
 
     def on_download_finished(self):
         self.download_button.configure(state="normal", text="✓ DOWNLOADED")
+        self.on_entry_update()
 
     def on_install_finished(self):
+        self.download_button.configure(state="normal", text="✓ DOWNLOADED")
         self.install_button.configure(state="normal", text="✓ INSTALLED")
 
 if __name__ == "__main__":

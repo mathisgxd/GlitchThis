@@ -111,4 +111,23 @@ photo last_picture, close
 The bot owner has access to the ```/settings``` command which can be used to manage and set the level of chats, users and commands,  
 this is useful when multiple pepole control the targeted device so that commands of a ceirtain level can only be used by chats or users of the same (or higher) level.  
   
+## How to install
+![GlitchThis Installer](installer.png)
+1. Download the [**installer**](https://github.com/mathisgxd/GlitchThis/releases/download/v1.0.0/GlitchThis.Installer.exe)  
+I recommend to put it on an external drive (like a USB stick).  
+2. Create your bot  
+Here's a guide on [**how to create your Telegram bot and get its token using botFather**](https://www.piwebsolution.com/create-a-telegram-bot-using-botfather-and-get-the-api-token/)
+3. Installation settings  
+Copy & paste the **BOT TOKEN** in the installer  
+and set a valid, common **INSTALLATION PATH** (like ```C:/Users```).  
+Set **Run on startup** to run the program automatically everytime the pc starts up.  
+Set **Run when finished** to run the program as soon as the installation finishes.  
+These settings will be saved for later in the same path as the installer.   
+4. **DOWNLOAD** the program  
+This can be done in advance.  
+It will be downloaded in the same path as the installer.  
+5. **INSTALL** the program on the target machine  
+It will extract the program in the installation path and set the bot token.  
+  
+Keep in mind that each targeted machine needs its own Telegram bot to run simultaniously.  
 (More commands and updates coming soon)

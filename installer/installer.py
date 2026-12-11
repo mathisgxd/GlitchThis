@@ -40,6 +40,9 @@ def download(zip_path: str = "GlitchThis.zip"):
     print(f"Downloaded version: {release['tag_name']}")
 
 def install(installation_path: str, token: str, run_when_finished: bool = True, run_on_startup: bool = True, zip_path: str = "GlitchThis.zip"):
+    if not os.path.exists(zip_path):
+        download(zip_path)
+        
     folder_path = f"{installation_path}/GlitchThis"
     exe_path = f"{folder_path}/{EXE_NAME}"
     startup_path = os.path.join(os.environ["APPDATA"], "Microsoft\\Windows\\Start Menu\\Programs\\Startup")

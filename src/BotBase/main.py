@@ -61,6 +61,8 @@ async def check_auth(chat: Chat, user: User, level: int | Levels | None, owner_o
 
         if max_level == Levels.UNAUTHORIZED:
             await bot.send_message(chat.id, "This chat is UNAUTHORIZED", reply_markup=InlineKeyboardMarkup([[FuncInlineKeyboardButton("Request auth", send_chat_auth_request)]]))
+        else:
+            await bot.send_message(chat.id, f"This command requires {Levels(level).name} (or higher) chat (or user) level")
         return False
 
     if owner_only and not user_data.is_owner:
@@ -158,7 +160,11 @@ def command_handler(name: str, description: str | None = None, level: int | Leve
             message_args = [arg.strip() for arg in " ".join(message_or_call.text.split()[1:]).split(",")] if supports_message_args and (type(message_or_call) == Message) and (message_or_call.content_type == "text") and len(message_or_call.text.split()) > 1 else []
             #print(message_args)
             print(f"Command '{command.name}' ({Levels(command.level).name}) executed\nMessage args: {message_args}\nArgs: {args}")
-            result = await func(message_or_call, *message_args, *args, **kwargs)
+            """ if args or kwargs:
+                result = await func(message_or_call, *args, **kwargs)
+            else:
+                result = await func(message_or_call, *message_args) """
+            result = await func(message_or_call, *args, *message_args, **kwargs)
             return result
         if not name in FUNC_MAPPINGS.keys():
             wrapper.command_name = name
@@ -193,7 +199,7 @@ async def callback_query(call):
 
     await bot.answer_callback_query(call.id)
 
-async def reply_to(message_or_call: Message | CallbackQuery, *args, edit: bool = True, **kwargs):
+async def reply_to(message_or_call: Message | CallbackQuery | None, *args, edit: bool = True, **kwargs):
     '''Reply func both compatible with message and call'''
     print(type(message_or_call))
     if type(message_or_call) == Message:
@@ -275,7 +281,7 @@ async def text_handler(message: Message):
     #await _message_handler(message)
 
     if message.reply_to_message:
-        match message.reply_to_message.content_type:
+        match media_type := message.reply_to_message.content_type:
             case "photo":
                 medium = data.get_medium_by_file_name(message.reply_to_message.photo[-1].file_unique_id + ".jpg", "photo")
             case "audio":
@@ -289,9 +295,12 @@ async def text_handler(message: Message):
 
         if not medium:
             medium = await media_handler(message.reply_to_message)
-    
-        medium.set_name(message.text)
-        await reply_to(message, f"Medium name set to '{message.text}'")
+
+        if medium_same_name := data.get_medium((medium_name := message.text), media_type):
+            medium_same_name.set_name(None)
+
+        medium.set_name(medium_name)
+        await reply_to(message, f"Medium name set to '{medium_name}'")
 
 """ @command_handler("auth_this_chat", show=False, owner_only=True)
 async def auth_this_chat(message: Message, level: str | int | Levels = Levels.BASIC):
@@ -310,7 +319,7 @@ async def set_chat_level(message_or_call: Message | CallbackQuery, level: str | 
     chat_data = data.get_chat(chat.id)
 
     chat_data.set_level(level)
-    await reply_to(message_or_call, f"Chat '{chat.first_name}' level set to {Levels(level).name}")
+    await reply_to(message_or_call, f"Chat '{chat.title or chat.first_name}' level set to {Levels(level).name}")
 
 @command_handler("accept_chat_auth_request", show=False, owner_only=True, level=Levels.UNAUTHORIZED)
 async def accept_chat_auth_request(call: CallbackQuery, level: str | int | Levels, chat_id: str | int):
@@ -355,7 +364,7 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
             buttons = []
             for user in data.users:
                 tg_user = await bot.get_chat(user.tg_id)
-                buttons.append([FuncInlineKeyboardButton(f"👑 @{tg_user.username}" if user.is_owner else f"@{tg_user.username}", settings, "user", user.id)])
+                buttons.append([FuncInlineKeyboardButton(f"{"👑 " if user.is_owner else ""}{f"@{tg_user.username}" if tg_user.username else (tg_user.title or tg_user.first_name)}", settings, "user", user.id)])
             buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
             reply_markup = InlineKeyboardMarkup(buttons)
         case "commands":
@@ -390,7 +399,7 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
                     case _:
                         user.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
 
-            text = f"👤 User '{tg_user.username}':"
+            text = f"{"👑" if user.is_owner else "👤"} User {f"@{tg_user.username}" if tg_user.username else f"'{(tg_user.title or tg_user.first_name)}'"}:"
             buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == user.level else level.name, settings, "user", user.id, level.value)] for level in Levels]
             buttons.append([FuncInlineKeyboardButton("Delete", settings, "user", user.id, "delete")])
             buttons.append([FuncInlineKeyboardButton("< Users", settings, "users")])

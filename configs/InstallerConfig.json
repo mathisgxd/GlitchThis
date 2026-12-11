@@ -72,6 +72,10 @@
   {
    "optionDest": "datas",
    "value": "D:/Python projects/for GitHub/GlitchThis/installer/paths.py;."
+  },
+  {
+   "optionDest": "datas",
+   "value": "D:/Python projects/for GitHub/GlitchThis/installer/logo.ico;."
   }
  ],
  "nonPyinstallerOptions": {
