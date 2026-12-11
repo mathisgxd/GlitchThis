@@ -1,6 +1,6 @@
 # GlitchThis
 
-![GlitchThis Logo](logo.png)
+![GlitchThis Logo](assets/card.png)
 
 A Telegram RAT to control a PC remotely  
   
@@ -112,7 +112,7 @@ The bot owner has access to the ```/settings``` command which can be used to man
 this is useful when multiple pepole control the targeted device so that commands of a ceirtain level can only be used by chats or users of the same (or higher) level.  
   
 ## How to install
-![GlitchThis Installer](installer.png)
+![GlitchThis Installer](assets/installer.png)
 1. Download the [**installer**](https://github.com/mathisgxd/GlitchThis/releases/download/v1.0.0/GlitchThis.Installer.exe)  
 I recommend to put it on an external drive (like a USB stick).  
 2. Create your bot  
