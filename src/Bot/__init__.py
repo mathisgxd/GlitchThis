@@ -1,5 +1,22 @@
 from BotBase import *
 from . import executer as executer
+from .paths import MEDIA_PATH
+from BotBase.dataHandler import Medium
+
+# Start command (ew)
+@command_handler("start", show=False)
+async def start(message_or_call: Message):
+    tg_user = message_or_call.from_user
+    user = data.get_user(tg_user.id)
+
+    tg_chat = message_or_call.chat
+    chat = data.get_chat(tg_chat.id)
+
+    """ if not tg_user:
+        return """
+
+    text = f"Hey! GlitchThis is running and ready for your commands.\n\nUser: {get_user_name(tg_user)} ({Levels(user.level).name})\nChat: {get_chat_name(tg_chat)} ({Levels(chat.level).name})"
+    await reply_to(message_or_call, text)
 
 # Windows commands
 @command_handler("hide_windows", "Minimize all windows")
@@ -208,7 +225,10 @@ async def photo_handler(message_or_call, medium_name_or_id: str | int, cmd: str 
                                                     [FuncInlineKeyboardButton("Close all", photo_handler, photo.medium.id, "close_all", False)],
                                                     [FuncInlineKeyboardButton("Set as wallpaper", photo_handler, photo.medium.id, "wallpaper", False)],
                                                     [FuncInlineKeyboardButton("Delete", photo_handler, photo.medium.id, "delete", False)]])
-            await reply_to(message_or_call, text, reply_markup=reply_markup)
+            if message_or_call.content_type == "photo":
+                await reply_to(message_or_call, text, reply_markup=reply_markup)
+            else:
+                await bot.send_photo(message_or_call.chat.id, open(photo.path, "rb"), text, reply_markup=reply_markup)
             return
         case "open":
             photo.open()
@@ -246,7 +266,11 @@ async def audio_handler(message_or_call, medium_name_or_id: str | int, cmd: str 
             reply_markup = InlineKeyboardMarkup([[FuncInlineKeyboardButton("▶️ Play", audio_handler, audio.medium.id, "play", False)],
                                                     [FuncInlineKeyboardButton("⏹️ Stop", audio_handler, audio.medium.id, "stop", False)],
                                                     [FuncInlineKeyboardButton("Delete", audio_handler, audio.medium.id, "delete", False)]])
-            await reply_to(message_or_call, text, reply_markup=reply_markup)
+            
+            if message_or_call.content_type == "audio":
+                await reply_to(message_or_call, text, reply_markup=reply_markup)
+            else:
+                await bot.send_audio(message_or_call.chat.id, open(audio.path, "rb"), text, reply_markup=reply_markup)
             return
         case "play":
             audio.play()
@@ -278,7 +302,11 @@ async def voice_handler(message_or_call, medium_name_or_id: str | int, cmd: str 
             reply_markup = InlineKeyboardMarkup([[FuncInlineKeyboardButton("▶️ Play", voice_handler, audio.medium.id, "play", False)],
                                                     [FuncInlineKeyboardButton("⏹️ Stop", voice_handler, audio.medium.id, "stop", False)],
                                                     [FuncInlineKeyboardButton("Delete", voice_handler, audio.medium.id, "delete", False)]])
-            await reply_to(message_or_call, text, reply_markup=reply_markup)
+            
+            if message_or_call.content_type == "voice":
+                await reply_to(message_or_call, text, reply_markup=reply_markup)
+            else:
+                await bot.send_voice(message_or_call.chat.id, open(audio.path, "rb"), text, reply_markup=reply_markup)
             return
         case "play":
             audio.play()
@@ -310,7 +338,12 @@ async def video_handler(message_or_call, medium_name_or_id: str | int, cmd: str 
             reply_markup = InlineKeyboardMarkup([[FuncInlineKeyboardButton("Open", video_handler, video.medium.id, "open", False)],
                                                 [FuncInlineKeyboardButton("Close", video_handler, video.medium.id, "close", False)],
                                                 [FuncInlineKeyboardButton("Delete", video_handler, video.medium.id, "delete", False)]])
-            await reply_to(message_or_call, text, reply_markup=reply_markup)
+            
+            if message_or_call.content_type == "video":
+                await reply_to(message_or_call, text, reply_markup=reply_markup)
+            else:
+                await bot.send_video(message_or_call.chat.id, open(video.path, "rb"), caption=text, reply_markup=reply_markup)
+            
             return
         case "open":
             video.open()
@@ -326,7 +359,7 @@ async def video_handler(message_or_call, medium_name_or_id: str | int, cmd: str 
         text = f"📽️ Video {f"'{video.medium.name}'" if video.medium.name else video.medium.id} {action}"
         await reply_to(message_or_call, text)
 
-@command_handler("file", show=False, supports_message_args=False)
+#@command_handler("file", show=False, supports_message_args=False)
 async def file_handler(message: Message, file: File | None = None):
     if not file:
         if not message.text:

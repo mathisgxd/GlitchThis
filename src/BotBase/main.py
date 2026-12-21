@@ -220,6 +220,10 @@ async def default_file_handler(message: Message, file: File):
         await bot.reply_to(message, "Photo saved!")
     elif file.medium.media_type == "voice":
         await bot.reply_to(message, "Voice saved!")
+    elif file.medium.media_type == "audio":
+        await bot.reply_to(message, "Audio saved!")
+    elif file.medium.media_type == "video":
+        await bot.reply_to(message, "Video saved!")
 
 _file_handler = default_file_handler
 
@@ -341,6 +345,10 @@ async def send_chat_auth_request(message_or_call: Message | CallbackQuery):
 
     await reply_to(message_or_call, "An auth request has been sent to the owner(s) of the bot.\nI'll warn you when it gets reviewed")
 
+get_chat_name = lambda tg_chat: tg_chat.title or tg_chat.first_name #f"'{(tg_chat.title or tg_chat.first_name)}'"
+get_user_name = lambda tg_user: f"@{tg_user.username}" if tg_user.username else tg_user.first_name or tg_user.title #get_chat_name(tg_user)
+
+
 @command_handler("settings", description="Bot settings", show=False, owner_only=True)
 async def settings(message_or_call: Message | CallbackQuery, menu: str = "main", *args):
     print(args)
@@ -356,7 +364,7 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
             buttons = []
             for chat in data.chats:
                 tg_chat = await bot.get_chat(chat.tg_id)
-                buttons.append([FuncInlineKeyboardButton(tg_chat.title or tg_chat.first_name, settings, "chat", chat.id)])
+                buttons.append([FuncInlineKeyboardButton(get_chat_name(tg_chat), settings, "chat", chat.id)])
             buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
             reply_markup = InlineKeyboardMarkup(buttons)
         case "users":
@@ -364,12 +372,12 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
             buttons = []
             for user in data.users:
                 tg_user = await bot.get_chat(user.tg_id)
-                buttons.append([FuncInlineKeyboardButton(f"{"👑 " if user.is_owner else ""}{f"@{tg_user.username}" if tg_user.username else (tg_user.title or tg_user.first_name)}", settings, "user", user.id)])
+                buttons.append([FuncInlineKeyboardButton(f"{"👑 " if user.is_owner else ""}{get_user_name(tg_user)}", settings, "user", user.id)])
             buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
             reply_markup = InlineKeyboardMarkup(buttons)
         case "commands":
             text = "🤖 Commands:"
-            buttons = [[FuncInlineKeyboardButton(command.name, settings, "command", command.id)] for command in data.commands if command.show]
+            buttons = [[FuncInlineKeyboardButton(command.name, settings, "command", command.id)] for command in data.commands]# if command.show]
             buttons.append([FuncInlineKeyboardButton("< Settings", settings)])
             reply_markup = InlineKeyboardMarkup(buttons)
         case "chat":
@@ -383,7 +391,7 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
                     case _:
                         chat.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
 
-            text = f"💬 Chat '{tg_chat.title or tg_chat.first_name}':"
+            text = f"💬 Chat '{get_chat_name(tg_chat)}':"
             buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == chat.level else level.name, settings, "chat", chat.id, level.value)] for level in Levels]
             buttons.append([FuncInlineKeyboardButton("Delete", settings, "chat", chat.id, "delete")])
             buttons.append([FuncInlineKeyboardButton("< Chats", settings, "chats")])
@@ -399,7 +407,7 @@ async def settings(message_or_call: Message | CallbackQuery, menu: str = "main",
                     case _:
                         user.set_level(int(args[1]) if (type(args[1]) == int) or args[1].isnumeric() else Levels[args[1]])
 
-            text = f"{"👑" if user.is_owner else "👤"} User {f"@{tg_user.username}" if tg_user.username else f"'{(tg_user.title or tg_user.first_name)}'"}:"
+            text = f"{"👑" if user.is_owner else "👤"} User {get_user_name(tg_user)}:"
             buttons = [[FuncInlineKeyboardButton(f"✔ {level.name}" if level == user.level else level.name, settings, "user", user.id, level.value)] for level in Levels]
             buttons.append([FuncInlineKeyboardButton("Delete", settings, "user", user.id, "delete")])
             buttons.append([FuncInlineKeyboardButton("< Users", settings, "users")])
